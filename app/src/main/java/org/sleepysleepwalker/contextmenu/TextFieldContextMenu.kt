@@ -36,12 +36,11 @@ class TextFieldContextMenuController(
     internal val focusRequester = FocusRequester()
     internal var bounds: Rect = Rect.Zero
 
-    fun show() {
+    fun show(targetValue: TextFieldValue = getValue()) {
         focusRequester.requestFocus()
 
-        val current = getValue()
-        val hasSelection = !current.selection.collapsed
-        val hasText = current.text.isNotEmpty()
+        val hasSelection = !targetValue.selection.collapsed
+        val hasText = targetValue.text.isNotEmpty()
         val description = clipboard.nativeClipboard.primaryClipDescription
         val canPaste = description?.hasMimeType(ClipDescription.MIMETYPE_TEXT_PLAIN) == true ||
                 description?.hasMimeType(ClipDescription.MIMETYPE_TEXT_HTML) == true
@@ -51,7 +50,7 @@ class TextFieldContextMenuController(
             onCopyRequested = if (hasSelection) ::copy else null,
             onCutRequested = if (hasSelection) ::cut else null,
             onPasteRequested = if (canPaste) ::paste else null,
-            onSelectAllRequested = if (hasText && current.selection.length != current.text.length) ::selectAll else null
+            onSelectAllRequested = if (hasText && targetValue.selection.length != targetValue.text.length) ::selectAll else null
         )
     }
 
@@ -105,10 +104,12 @@ class TextFieldContextMenuController(
 
     private fun selectAll() {
         val current = getValue()
-        onValueChange(
-            current.copy(selection = TextRange(0, current.text.length))
-        )
-        hide()
+        val updated = current.copy(selection = TextRange(0, current.text.length))
+        onValueChange(updated)
+        scope.launch {
+            kotlinx.coroutines.yield() // даём текущему ActionMode завершиться после клика
+            show(updated)
+        }
     }
 }
 
