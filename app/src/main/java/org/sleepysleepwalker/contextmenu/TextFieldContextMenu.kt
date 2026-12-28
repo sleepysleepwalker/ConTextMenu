@@ -1,8 +1,11 @@
 package org.sleepysleepwalker.contextmenu
 
+import android.content.ClipData
+import android.content.ClipDescription
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -10,17 +13,23 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.platform.ClipboardManager
-import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.ClipEntry
+import androidx.compose.ui.platform.Clipboard
+import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalTextToolbar
 import androidx.compose.ui.platform.TextToolbar
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.getSelectedText
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 
 class TextFieldContextMenuController(
     private val textToolbar: TextToolbar,
-    private val clipboardManager: ClipboardManager,
+    private val clipboard: Clipboard,
+    private val scope: CoroutineScope,
+    private val resolveText: (ClipData) -> String,
     private val getValue: () -> TextFieldValue,
     private val onValueChange: (TextFieldValue) -> Unit
 ) {
@@ -33,7 +42,9 @@ class TextFieldContextMenuController(
         val current = getValue()
         val hasSelection = !current.selection.collapsed
         val hasText = current.text.isNotEmpty()
-        val canPaste = clipboardManager.hasText()
+        val description = clipboard.nativeClipboard.primaryClipDescription
+        val canPaste = description?.hasMimeType(ClipDescription.MIMETYPE_TEXT_PLAIN) == true ||
+                description?.hasMimeType(ClipDescription.MIMETYPE_TEXT_HTML) == true
 
         textToolbar.showMenu(
             rect = bounds,
@@ -49,15 +60,21 @@ class TextFieldContextMenuController(
     }
 
     private fun copy() {
-        clipboardManager.setText(getValue().getSelectedText())
+        val selected = getValue().getSelectedText().text
+        scope.launch {
+            clipboard.setClipEntry(ClipEntry(ClipData.newPlainText(null, selected)))
+        }
         hide()
     }
 
     private fun cut() {
         val current = getValue()
-        clipboardManager.setText(current.getSelectedText())
+        val selected = current.getSelectedText().text
         val min = current.selection.min
         val max = current.selection.max
+        scope.launch {
+            clipboard.setClipEntry(ClipEntry(ClipData.newPlainText(null, selected)))
+        }
         onValueChange(
             current.copy(
                 text = current.text.removeRange(min, max),
@@ -68,16 +85,21 @@ class TextFieldContextMenuController(
     }
 
     private fun paste() {
-        val current = getValue()
-        val pastedText = clipboardManager.getText()?.text.orEmpty()
-        val min = current.selection.min
-        val max = current.selection.max
-        onValueChange(
-            current.copy(
-                text = current.text.replaceRange(min, max, pastedText),
-                selection = TextRange(min + pastedText.length)
+        scope.launch {
+            val clipEntry = clipboard.getClipEntry() ?: return@launch
+            val pastedText = resolveText(clipEntry.clipData)
+            if (pastedText.isEmpty()) return@launch
+
+            val current = getValue()
+            val min = current.selection.min
+            val max = current.selection.max
+            onValueChange(
+                current.copy(
+                    text = current.text.replaceRange(min, max, pastedText),
+                    selection = TextRange(min + pastedText.length)
+                )
             )
-        )
+        }
         hide()
     }
 
@@ -96,14 +118,24 @@ fun rememberTextFieldContextMenuController(
     onValueChange: (TextFieldValue) -> Unit
 ): TextFieldContextMenuController {
     val textToolbar = LocalTextToolbar.current
-    val clipboardManager = LocalClipboardManager.current
+    val clipboard = LocalClipboard.current
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
     val currentValue by rememberUpdatedState(value)
     val currentOnValueChange by rememberUpdatedState(onValueChange)
 
-    return remember(textToolbar, clipboardManager) {
+    return remember(textToolbar, clipboard, scope, context) {
         TextFieldContextMenuController(
             textToolbar = textToolbar,
-            clipboardManager = clipboardManager,
+            clipboard = clipboard,
+            scope = scope,
+            resolveText = { clipData ->
+                if (clipData.itemCount > 0) {
+                    clipData.getItemAt(0).coerceToText(context)?.toString().orEmpty()
+                } else {
+                    ""
+                }
+            },
             getValue = { currentValue },
             onValueChange = { currentOnValueChange(it) }
         )

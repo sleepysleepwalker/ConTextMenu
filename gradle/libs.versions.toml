@@ -4,6 +4,7 @@ kotlin = "2.5.0"
 composeBom = "2026.12.00"
 activityCompose = "1.13.0"
 material = "1.14.0"
+ui = "1.13.1"
 
 [libraries]
 androidx-activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "activityCompose" }
@@ -18,6 +19,7 @@ androidx-compose-material = { group = "androidx.compose.material", name = "mater
 androidx-material3-icons-extended = { group = "androidx.compose.material", name = "material-icons-extended", version = "1.7.8" }
 google-material = { group = "com.google.android.material", name = "material", version.ref = "material" }
 saveable = { group = "androidx.compose.runtime", name = "runtime-saveable", version = "1.12.1" }
+androidx-compose-ui = { group = "androidx.compose.ui", name = "ui", version.ref = "ui" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
