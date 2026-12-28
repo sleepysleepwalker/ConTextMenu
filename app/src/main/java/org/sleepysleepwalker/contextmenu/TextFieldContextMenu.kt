@@ -31,10 +31,18 @@ class TextFieldContextMenuController(
     private val scope: CoroutineScope,
     private val resolveText: (ClipData) -> String,
     private val getValue: () -> TextFieldValue,
-    private val onValueChange: (TextFieldValue) -> Unit
+    private val setValue: (TextFieldValue) -> Unit
 ) {
     internal val focusRequester = FocusRequester()
     internal var bounds: Rect = Rect.Zero
+
+    val onValueChange: (TextFieldValue) -> Unit = { newValue ->
+        val oldValue = getValue()
+        if (newValue.text != oldValue.text || newValue.selection != oldValue.selection) {
+            hide()
+        }
+        setValue(newValue)
+    }
 
     fun show(targetValue: TextFieldValue = getValue()) {
         focusRequester.requestFocus()
@@ -138,7 +146,7 @@ fun rememberTextFieldContextMenuController(
                 }
             },
             getValue = { currentValue },
-            onValueChange = { currentOnValueChange(it) }
+            setValue = { currentOnValueChange(it)  },
         )
     }
 }

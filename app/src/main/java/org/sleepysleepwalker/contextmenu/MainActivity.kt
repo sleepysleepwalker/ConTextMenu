@@ -91,10 +91,7 @@ fun FieldRow(
     ) {
         OutlinedTextField(
             value = value,
-            onValueChange = {
-                contextMenu.hide()
-                onValueChange(it)
-            },
+            onValueChange = contextMenu.onValueChange, // <-- чисто и без ручного hide()
             modifier = Modifier
                 .weight(1f)
                 .textFieldContextMenu(contextMenu),
