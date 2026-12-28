@@ -87,71 +87,10 @@ fun FieldRow(
     onValueChange: (TextFieldValue) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val textToolbar = LocalTextToolbar.current
-    val clipboardManager = LocalClipboardManager.current
-    val focusRequester = remember { FocusRequester() }
-    var fieldBounds by remember { mutableStateOf(Rect.Zero) }
-
-    fun showContextMenu() {
-        focusRequester.requestFocus()
-
-        val hasSelection = !value.selection.collapsed
-        val hasText = value.text.isNotEmpty()
-        val canPaste = clipboardManager.hasText()
-
-        textToolbar.showMenu(
-            rect = fieldBounds,
-            onCopyRequested = if (hasSelection) {
-                {
-                    clipboardManager.setText(value.getSelectedText())
-                    textToolbar.hide()
-                }
-            } else null,
-            onCutRequested = if (hasSelection) {
-                {
-                    clipboardManager.setText(value.getSelectedText())
-                    val min = value.selection.min
-                    val max = value.selection.max
-                    val newText = value.text.removeRange(min, max)
-                    onValueChange(
-                        value.copy(
-                            text = newText,
-                            selection = TextRange(min)
-                        )
-                    )
-                    textToolbar.hide()
-                }
-            } else null,
-            onPasteRequested = if (canPaste) {
-                {
-                    val pastedText = clipboardManager.getText()?.text.orEmpty()
-                    val min = value.selection.min
-                    val max = value.selection.max
-                    val newText = value.text.replaceRange(min, max, pastedText)
-                    val newCursor = min + pastedText.length
-                    onValueChange(
-                        value.copy(
-                            text = newText,
-                            selection = TextRange(newCursor)
-                        )
-                    )
-                    textToolbar.hide()
-                }
-            } else null,
-            onSelectAllRequested = if (hasText && value.selection.length != value.text.length) {
-                {
-                    onValueChange(
-                        value.copy(
-                            selection = TextRange(0, value.text.length)
-                        )
-                    )
-                    // После выделения всего текста можно переоткрыть меню,
-                    // чтобы появились пункты «Копировать» и «Вырезать»
-                    textToolbar.hide()
-                }
-            } else null
-        )
-    }
+    val contextMenu = rememberTextFieldContextMenuController(
+        value = value,
+        onValueChange = onValueChange
+    )
 
     Row(
         modifier = modifier.fillMaxWidth(),
@@ -161,20 +100,17 @@ fun FieldRow(
         OutlinedTextField(
             value = value,
             onValueChange = {
-                textToolbar.hide()
+                contextMenu.hide()
                 onValueChange(it)
             },
             modifier = Modifier
                 .weight(1f)
-                .focusRequester(focusRequester)
-                .onGloballyPositioned { coordinates ->
-                    fieldBounds = coordinates.boundsInRoot()
-                },
+                .textFieldContextMenu(contextMenu),
             label = { Text(label) }
         )
 
         Button(
-            onClick = { showContextMenu() }
+            onClick = contextMenu::show
         ) {
             Text("Меню")
         }
