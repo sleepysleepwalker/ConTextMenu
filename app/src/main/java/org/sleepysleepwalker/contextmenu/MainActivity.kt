@@ -1,7 +1,6 @@
 package org.sleepysleepwalker.contextmenu
 
 import android.os.Bundle
-import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -22,7 +21,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import org.sleepysleepwalker.contextmenu.ui.theme.ConTextMenuTheme
@@ -82,7 +80,6 @@ fun FieldRow(
     modifier: Modifier = Modifier
 ) {
     val contextMenu = rememberTextFieldContextMenuController(
-        label = label,
         value = value,
         onValueChange = onValueChange
     )
@@ -95,24 +92,17 @@ fun FieldRow(
         OutlinedTextField(
             value = value,
             onValueChange = {
-                Log.d(TAG, "[$label] onValueChange: '${it.text}', sel=${it.selection}")
-                contextMenu.hide("onValueChange")
+                contextMenu.hide()
                 onValueChange(it)
             },
             modifier = Modifier
                 .weight(1f)
-                .onFocusChanged { focusState ->
-                    Log.d(TAG, "[$label] onFocusChanged: isFocused=${focusState.isFocused}")
-                }
                 .textFieldContextMenu(contextMenu),
             label = { Text(label) }
         )
 
         Button(
-            onClick = {
-                Log.d(TAG, "[$label] Button clicked")
-                contextMenu.show()
-            }
+            onClick = contextMenu::show
         ) {
             Text("Меню")
         }
