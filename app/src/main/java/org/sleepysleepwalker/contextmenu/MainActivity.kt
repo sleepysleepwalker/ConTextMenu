@@ -25,8 +25,6 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import org.sleepysleepwalker.contextmenu.ui.theme.ConTextMenuTheme
 
-private const val TAG = "ContextMenuDebug"
-
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -81,7 +79,8 @@ fun FieldRow(
 ) {
     val contextMenu = rememberTextFieldContextMenuController(
         value = value,
-        onValueChange = onValueChange
+        onValueChange = onValueChange,
+        readOnly = false
     )
 
     Row(
@@ -91,10 +90,11 @@ fun FieldRow(
     ) {
         OutlinedTextField(
             value = value,
-            onValueChange = contextMenu.onValueChange, // <-- чисто и без ручного hide()
+            onValueChange = contextMenu.onValueChange,
             modifier = Modifier
                 .weight(1f)
-                .textFieldContextMenu(contextMenu),
+                .textFieldContextMenu(contextMenu)
+                .debugMouseClickIndicator(),
             label = { Text(label) }
         )
 

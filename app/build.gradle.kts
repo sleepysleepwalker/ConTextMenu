@@ -37,6 +37,13 @@ android {
     buildFeatures {
         compose = true
     }
+
+    flavorDimensions += "version"
+    productFlavors {
+        create("standard") {
+            dimension = "version"
+        }
+    }
 }
 
 dependencies {
